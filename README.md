@@ -7,7 +7,7 @@ January 2026
 I created a basic chatbot enhanced with Retrieval-Augemented Generation (RAG). RAG is used to enhance the knowledge base of a generative LLM either to extend the context window or bolster its background on a specific topic. This also means the model does not need to be re-trained to contain specialized information. For example, I decided to use OpenAI's `gpt-5` as the basis for my chatbot and then gave it more context to answer questions specific to Vashon- an Island of ~11k people in the Puget Sound west of Seattle. 
 
 ### Tools: 
-* Model: OpenAI's gpt-5
+* Model: OpenAI's gpt-4o
 * Database: chromadb
 * Pdf Parser: pyPDF
 
