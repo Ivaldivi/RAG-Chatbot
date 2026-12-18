@@ -126,11 +126,10 @@ class Generator:
 
 
     def generate_response(self, retrieval_results, question):
-        prompts = []
-        for result in retrieval_results:
-            prompt = self.prompt_template.format(text=result, question=question)
-            prompts.append(prompt)
-        prompts.reverse()
+        context = "\n\n".join(
+            f"({r['source']})\n{r['text']}" for r in retrieval_results
+        )
+        prompt = self.prompt_template.format(text=context, question=question)
 
         response = self.openai_client.chat.completions.create(
             model=self.openai_model,
@@ -138,7 +137,7 @@ class Generator:
                 {"role": "system", "content": "You are a helpful assistant trying to answer questions. "
                 "Be honest about your limitations and don't be overly formal. "
                 "Cite your sources like this: (source.pdf)"},
-                {"role": "user", "content": prompts[-1]},
+                {"role": "user", "content": prompt},
             ],
             temperature=0,
         )
@@ -157,16 +156,42 @@ class Chatbot:
 if __name__ == "__main__":
     file_paths = [
         'docs/Vashon_Washington.pdf', 
-        'docs/Vashon-Maury-history.pdf'
+        'docs/Vashon-Maury-history.pdf',
+        'docs/Delve into the Fascinating History of Vashon Island.pdf'
         ]
     openai_client = OpenAI()
     collection = ingest_context(file_paths, openai_client, 1000,200)
        # Creating an instance of the Chatbot class
     retriever = Retriver(collection, openai_client)
-    generator = Generator(openai_client, openai_model="gpt-4o")  # or gpt-4.1, etc.
+    generator = Generator(openai_client, openai_model="gpt-4o")  
     chatbot = Chatbot(retriever, generator)
+    known_questions = []
+    with open("Known_questions.txt", "r", encoding="utf-8") as file:
+        for line in file:
+            clean_line = line.strip()  # Removes trailing newline (\n) and extra whitespace
+            known_questions.append(clean_line)
 
+    unknown_questions = []
+    with open("Unknown_questions.txt", "r", encoding="utf-8") as file:
+        for line in file:
+            clean_line = line.strip()  # Removes trailing newline (\n) and extra whitespace
+            unknown_questions.append(clean_line)
     while True:
+        print("Queries for questions the chatbot should know: ")
+        for question in known_questions: 
+            print(f"Question: {question}")
+            known_response = chatbot.answer(question)
+            print(f"Chatbot: {known_response}")
+            print(" ")
+            print(" ")
+            # print(question)
+        print("Queries for questions the chatbot should NOT know: ")
+        for ukq in unknown_questions: 
+            print(f"Question: {ukq}")
+            ukr = chatbot.answer(ukq)
+            print(f"Chatbot: {ukr}")
+            print(" ")
+            print(" ")
         user_input = input("You: ")  # Taking user input from the CLI
         if user_input =="Exit":
             break
