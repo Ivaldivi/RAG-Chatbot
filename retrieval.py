@@ -6,6 +6,7 @@ import chromadb
 from chromadb.config import Settings
 from chromadb.utils import embedding_functions
 from pypdf import PdfReader
+import sys
 
 def ingest_context(file_paths, openai_client, max_chars=1000, overlap=200):
     """A function that reads in all the files from a list of paths. 
@@ -165,38 +166,63 @@ if __name__ == "__main__":
     retriever = Retriver(collection, openai_client)
     generator = Generator(openai_client, openai_model="gpt-4o")  
     chatbot = Chatbot(retriever, generator)
-    known_questions = []
-    with open("Known_questions.txt", "r", encoding="utf-8") as file:
-        for line in file:
-            clean_line = line.strip()  # Removes trailing newline (\n) and extra whitespace
-            known_questions.append(clean_line)
+    if len(sys.argv) > 1:
+        word = sys.argv[1]
+        print(f"You entered: {word}")
+        if word == 'known_responses': 
+            known_questions = []
+            with open("Known_questions.txt", "r", encoding="utf-8") as file:
+                for line in file:
+                    clean_line = line.strip()  # Removes trailing newline (\n) and extra whitespace
+                    known_questions.append(clean_line)
+            for question in known_questions: 
+                print(f"Question: {question}")
+                known_response = chatbot.answer(question)
+                print(f"Chatbot: {known_response}")
+                print(" ")
+                print(" ")
+            while True: 
+                user_input = input("You: ")  # Taking user input from the CLI
+                if user_input =="Exit":
+                    break
+                print(f"User: {user_input}")
+                response = chatbot.answer(user_input)
+                print(f"Chatbot: {response}")
+                print(" ")
+                print(" ")
+                print("Queries for questions the chatbot should know: ")
 
-    unknown_questions = []
-    with open("Unknown_questions.txt", "r", encoding="utf-8") as file:
-        for line in file:
-            clean_line = line.strip()  # Removes trailing newline (\n) and extra whitespace
-            unknown_questions.append(clean_line)
-    while True:
-        print("Queries for questions the chatbot should know: ")
-        for question in known_questions: 
-            print(f"Question: {question}")
-            known_response = chatbot.answer(question)
-            print(f"Chatbot: {known_response}")
+        elif word == 'unknown_responses':
+            unknown_questions = []
+            with open("Unknown_questions.txt", "r", encoding="utf-8") as file:
+                    for line in file:
+                        clean_line = line.strip()  # Removes trailing newline (\n) and extra whitespace
+                        unknown_questions.append(clean_line)
+            print("Queries for questions the chatbot should NOT know: ")
+            for ukq in unknown_questions: 
+                print(f"Question: {ukq}")
+                ukr = chatbot.answer(ukq)
+                print(f"Chatbot: {ukr}")
+                print(" ")
+                print(" ")
+            while True: 
+                user_input = input("You: ")  # Taking user input from the CLI
+                if user_input =="Exit":
+                    break
+                print(f"User: {user_input}")
+                response = chatbot.answer(user_input)
+                print(f"Chatbot: {response}")
+                print(" ")
+                print(" ")
+            
+    else:
+        
+        while True: 
+            user_input = input("You: ")  # Taking user input from the CLI
+            if user_input =="Exit":
+                break
+            print(f"User: {user_input}")
+            response = chatbot.answer(user_input)
+            print(f"Chatbot: {response}")
             print(" ")
             print(" ")
-            # print(question)
-        print("Queries for questions the chatbot should NOT know: ")
-        for ukq in unknown_questions: 
-            print(f"Question: {ukq}")
-            ukr = chatbot.answer(ukq)
-            print(f"Chatbot: {ukr}")
-            print(" ")
-            print(" ")
-        user_input = input("You: ")  # Taking user input from the CLI
-        if user_input =="Exit":
-            break
-        print(f"User: {user_input}")
-        response = chatbot.answer(user_input)
-        print(f"Chatbot: {response}")
-        print(" ")
-        print(" ")
